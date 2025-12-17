@@ -8,6 +8,7 @@ let exportButton; // UI for exporting image
 let exportSvgButton; // UI for exporting SVG
 let palettes; // Holds all color palettes
 let pickButton, fileLabel; // Custom file input UI
+let duotoneColor1, duotoneColor2; // Custom Duotone colors
 
 // Image adjustment UI elements
 let brightnessSlider, contrastSlider;
@@ -36,15 +37,6 @@ const ERROR_DIFFUSION_KERNELS = {
     { dx: 1, dy: 1, weight: 1 / 8 },
     { dx: 0, dy: 2, weight: 1 / 8 },
   ],
-  Burkes: [
-    { dx: 1, dy: 0, weight: 8 / 32 },
-    { dx: 2, dy: 0, weight: 4 / 32 },
-    { dx: -2, dy: 1, weight: 2 / 32 },
-    { dx: -1, dy: 1, weight: 4 / 32 },
-    { dx: 0, dy: 1, weight: 8 / 32 },
-    { dx: 1, dy: 1, weight: 4 / 32 },
-    { dx: 2, dy: 1, weight: 2 / 32 },
-  ],
   "Jarvis-Judice-Ninke": [
     { dx: 1, dy: 0, weight: 7 / 48 },
     { dx: 2, dy: 0, weight: 5 / 48 },
@@ -59,25 +51,6 @@ const ERROR_DIFFUSION_KERNELS = {
     { dx: 1, dy: 2, weight: 3 / 48 },
     { dx: 2, dy: 2, weight: 1 / 48 },
   ],
-  Stucki: [
-    { dx: 1, dy: 0, weight: 8 / 42 },
-    { dx: 2, dy: 0, weight: 4 / 42 },
-    { dx: -2, dy: 1, weight: 2 / 42 },
-    { dx: -1, dy: 1, weight: 4 / 42 },
-    { dx: 0, dy: 1, weight: 8 / 42 },
-    { dx: 1, dy: 1, weight: 4 / 42 },
-    { dx: 2, dy: 1, weight: 2 / 42 },
-    { dx: -2, dy: 2, weight: 1 / 42 },
-    { dx: -1, dy: 2, weight: 2 / 42 },
-    { dx: 0, dy: 2, weight: 4 / 42 },
-    { dx: 1, dy: 2, weight: 2 / 42 },
-    { dx: 2, dy: 2, weight: 1 / 42 },
-  ],
-  "Sierra Lite": [
-    { dx: 1, dy: 0, weight: 2 / 4 },
-    { dx: -1, dy: 1, weight: 1 / 4 },
-    { dx: 0, dy: 1, weight: 1 / 4 },
-  ],
   "Two-Row Sierra": [
     { dx: 1, dy: 0, weight: 4 / 16 },
     { dx: 2, dy: 0, weight: 3 / 16 },
@@ -86,10 +59,6 @@ const ERROR_DIFFUSION_KERNELS = {
     { dx: 0, dy: 1, weight: 3 / 16 },
     { dx: 1, dy: 1, weight: 2 / 16 },
     { dx: 2, dy: 1, weight: 1 / 16 },
-  ],
-  "Filter Lite": [
-    { dx: 1, dy: 0, weight: 1 / 2 },
-    { dx: 0, dy: 1, weight: 1 / 2 },
   ],
 };
 
@@ -145,20 +114,14 @@ function setup() {
 
   palettes = {
     // Core palettes
+    Custom: [color("#000000"), color("#62d0a6")],
     "Black & White": [color(0), color(255)],
-    "Grayscale 4": [color(20), color(100), color(180), color(255)],
     CMYK: [
       color(0, 255, 255),
       color(255, 0, 255),
       color(255, 255, 0),
       color(0),
       color(255),
-    ],
-    "Game Boy": [
-      color("#0f380f"),
-      color("#306230"),
-      color("#8bac0f"),
-      color("#9bbc0f"),
     ],
     "Warm Sunset": [
       color("#2d1e2f"),
@@ -167,14 +130,6 @@ function setup() {
       color("#f9c80e"),
       color("#ffe9b3"),
     ],
-    "Tropical 6": [
-      color("#0b3c49"),
-      color("#0db39e"),
-      color("#ffb703"),
-      color("#fb8500"),
-      color("#ff7d9d"),
-      color("#f4f1bb"),
-    ],
     "Retro Pop": [
       color("#1d1b1f"),
       color("#ff3864"),
@@ -182,20 +137,6 @@ function setup() {
       color("#00bfff"),
       color("#ffd166"),
       color("#f8f9fa"),
-    ],
-    "C64": [
-      color("#000000"),
-      color("#62493f"),
-      color("#9f4e44"),
-      color("#c16b6b"),
-      color("#6d5412"),
-      color("#a1683c"),
-      color("#c9d487"),
-      color("#6abfc6"),
-      color("#887ecb"),
-      color("#50459b"),
-      color("#a9a9a9"),
-      color("#ffffff"),
     ],
     "Web Safe 8": [
       color("#000000"),
@@ -302,7 +243,7 @@ function setup() {
     paletteSelect.option(name);
   });
 
-  paletteSelect.selected("Black & White");
+  paletteSelect.selected("Custom");
   paletteSelect.style("font-size", "16px");
   paletteSelect.style("padding", "8px");
   paletteSelect.style("border", "1px solid #2D8C74");
@@ -310,7 +251,41 @@ function setup() {
   paletteSelect.style("background-color", "#f4fbf8");
   paletteSelect.style("width", "200px");
   paletteSelect.style("color", "#124436");
+
+  // Duotone Custom Colors UI
+  let duotoneContainer = createDiv("");
+  duotoneContainer.style("display", "flex");
+  duotoneContainer.style("justify-content", "space-between");
+  duotoneContainer.style("margin-top", "10px");
+  duotoneContainer.style("width", "200px");
+
+  duotoneColor1 = createColorPicker("#000000");
+  duotoneColor1.style("width", "95px");
+  duotoneColor1.style("height", "30px");
+  duotoneColor1.style("cursor", "pointer");
+  duotoneColor1.style("border", "1px solid #2D8C74");
+  duotoneColor1.input(() => {
+    if (sourceImg && paletteSelect.value() === "Custom") processDither();
+  });
+
+  duotoneColor2 = createColorPicker("#62d0a6");
+  duotoneColor2.style("width", "95px");
+  duotoneColor2.style("height", "30px");
+  duotoneColor2.style("cursor", "pointer");
+  duotoneColor2.style("border", "1px solid #2D8C74");
+  duotoneColor2.input(() => {
+    if (sourceImg && paletteSelect.value() === "Custom") processDither();
+  });
+
+  duotoneColor1.parent(duotoneContainer);
+  duotoneColor2.parent(duotoneContainer);
+
   paletteSelect.changed(() => {
+    if (paletteSelect.value() === "Custom") {
+      duotoneContainer.style("display", "flex");
+    } else {
+      duotoneContainer.style("display", "none");
+    }
     if (sourceImg) processDither();
   });
 
@@ -404,6 +379,7 @@ function setup() {
   algorithmSelect.parent(sidePanel);
   paletteLabel.parent(sidePanel);
   paletteSelect.parent(sidePanel);
+  duotoneContainer.parent(sidePanel);
   scaleLabel.parent(sidePanel);
   scaleInput.parent(sidePanel);
   brightnessLabel.parent(sidePanel);
@@ -487,7 +463,12 @@ function processDither() {
 
   displayImg = baseImg; // Use the adjusted image
   let mode = algorithmSelect.value();
-  let currentPalette = palettes[paletteSelect.value()];
+  let currentPalette;
+  if (paletteSelect.value() === "Custom") {
+    currentPalette = [duotoneColor1.color(), duotoneColor2.color()];
+  } else {
+    currentPalette = palettes[paletteSelect.value()];
+  }
   const scaleSettings = getScaleSettings(); // includes raw step + pixel block size
 
   // Check if it's an ordered dither algorithm
@@ -535,9 +516,22 @@ function applyErrorDiffusion(img, palette, scaleSettings, mode) {
       const actualBlockHeight = min(blockSize, img.height - blockY);
 
       // Sample an averaged block color to reduce banding at small scales
-      let oldC = sampleBlockAverage(img, blockX, blockY, actualBlockWidth, actualBlockHeight);
+      let oldC = sampleBlockAverage(
+        img,
+        blockX,
+        blockY,
+        actualBlockWidth,
+        actualBlockHeight
+      );
       let newC = findClosestColor(oldC, palette);
-      setBlockColor(img, blockX, blockY, actualBlockWidth, actualBlockHeight, newC);
+      setBlockColor(
+        img,
+        blockX,
+        blockY,
+        actualBlockWidth,
+        actualBlockHeight,
+        newC
+      );
 
       // Calculate the color error for each channel
       let errR = red(oldC) - red(newC);
@@ -594,7 +588,13 @@ function applyOrderedDither(img, palette, scaleSettings, matrixKey) {
       const actualBlockWidth = min(blockSize, img.width - blockX);
 
       // Sample an averaged block color to soften banding at low scales
-      let oldC = sampleBlockAverage(img, blockX, blockY, actualBlockWidth, actualBlockHeight);
+      let oldC = sampleBlockAverage(
+        img,
+        blockX,
+        blockY,
+        actualBlockWidth,
+        actualBlockHeight
+      );
 
       // Determine which bayer value to use based on block coordinate in the pattern grid
       // This ensures the pattern tiles correctly
@@ -615,7 +615,14 @@ function applyOrderedDither(img, palette, scaleSettings, matrixKey) {
 
       let newC = findClosestColor(adjustedC, palette);
       // Apply the color to the actual block size (may be smaller at edges)
-      setBlockColor(img, blockX, blockY, actualBlockWidth, actualBlockHeight, newC);
+      setBlockColor(
+        img,
+        blockX,
+        blockY,
+        actualBlockWidth,
+        actualBlockHeight,
+        newC
+      );
     }
   }
   img.updatePixels();
@@ -638,7 +645,7 @@ function setPixelColor(img, x, y, c) {
 
 function setBlockColor(img, x, y, width, height, c) {
   // Support both square blocks (old API) and rectangular blocks (new API)
-  const blockHeight = (height !== undefined) ? height : width;
+  const blockHeight = height !== undefined ? height : width;
   const blockWidth = width;
 
   for (let j = 0; j < blockHeight; j++) {
@@ -655,7 +662,7 @@ function setBlockColor(img, x, y, width, height, c) {
 function sampleBlockAverage(img, x, y, width, height) {
   // Compute average color of a block so dithering uses a representative value
   // Support both square blocks (old API) and rectangular blocks (new API)
-  const blockHeight = (height !== undefined) ? height : width;
+  const blockHeight = height !== undefined ? height : width;
   const blockWidth = width;
 
   let sumR = 0;
